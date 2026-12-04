@@ -44,7 +44,7 @@
 <main>
   <div class="card">
     <h2>1. 채점표 넣기</h2>
-    <p class="sub">시트에서 표를 복사해 붙여 넣거나 CSV 파일을 고르세요. 첫 줄은 머리글이고, 항목 이름 뒤 괄호에 배점을 적습니다. 예: <code>학생, 과제, ①선정(10), ②분석(30), …, 합계, 핵심 평가</code></p>
+    <p class="sub">시트에서 표를 복사해 붙여 넣거나 CSV 파일을 고르세요. 첫 줄은 머리글이고, 항목 이름 뒤 괄호에 배점을 적습니다. 예: <code>조(또는 학생), 분석 방법, ①질문·대상(10), ②방법(25), …, 합계, 핵심 평가</code></p>
     <textarea id="src"></textarea>
     <div class="row" style="margin-top:10px">
       <button class="primary" onclick="build()">대시보드 만들기</button>
@@ -52,7 +52,7 @@
       <button onclick="loadSample()">예시 자료 다시 넣기</button>
       <span id="err" class="err"></span>
     </div>
-    <p class="note">예시 자료의 학생 이름은 모두 가상입니다.</p>
+    <p class="note">예시 자료의 조와 평가 내용은 모두 가상입니다.</p>
   </div>
 
   <div class="card"><div class="tiles" id="tiles"></div></div>
@@ -64,15 +64,15 @@
       <div class="chartbox"><canvas id="cCrit" role="img" aria-label="항목별 평균 달성률 막대 그래프"></canvas></div>
     </div>
     <div class="card">
-      <h2>학생별 합계</h2>
+      <h2>학생·조별 합계</h2>
       <p class="sub">높은 순서. 막대에 마우스를 올리면 핵심 평가가 보입니다.</p>
       <div class="chartbox"><canvas id="cTotal" role="img" aria-label="학생별 합계 막대 그래프"></canvas></div>
     </div>
   </div>
 
   <div class="card">
-    <h2>학생 비교 (최대 3명)</h2>
-    <p class="sub">항목별 달성률을 나란히 봅니다. 루브릭이 학생 사이의 차이를 어느 항목에서 만드는지 확인하세요.</p>
+    <h2>비교 (최대 3개)</h2>
+    <p class="sub">항목별 달성률을 나란히 봅니다. 루브릭이 어느 항목에서 차이를 만드는지 확인하세요.</p>
     <div class="row picks" id="picks" style="margin-bottom:10px"></div>
     <div class="chartbox"><canvas id="cCmp" role="img" aria-label="선택한 학생의 항목별 달성률 비교 막대 그래프"></canvas></div>
   </div>
@@ -84,14 +84,14 @@
 </main>
 
 <script>
-const SAMPLE = `학생,과제,①선정(10),②분석(30),③근거(15),④개선(30),⑤형식(15),합계,핵심 평가
-김서윤,과제7,10,28,14,28,14,94,저자의 수사적 선택과 이유를 설명하고 본인 논문 2절에 구체적으로 적용함
-박지호,과제7,9,23,12,22,13,79,내용 정리는 정확하나 개선 방향이 적용할 절을 특정하지 못함
-이하은,과제7,7,17,9,17,11,61,요약 위주이며 근거 인용이 일부 주장에만 있음
-정다은,과제7,9,25,13,24,12,83,분석은 깊으나 형식 오류가 간간이 보임
-최민준,과제7,8,19,10,20,12,69,개선 방향이 일반적이고 분석과의 연결이 약함
-한도윤,과제7,10,26,12,27,14,89,개선 방향이 구체적이나 근거 위치 표시가 부족함
-오서진,과제7,6,15,8,14,10,53,초점과 맞지 않는 논문을 골라 분석이 흐려짐`;
+const SAMPLE = `조,분석 방법,①질문·대상(10),②방법(25),③근거·해석(25),④시사점(20),⑤글쓰기·형식(20),합계,핵심 평가
+1조,수정 구조,10,24,24,19,18,95,방법 선택 이유와 한계를 밝히고 빈도와 반례까지 검토해 시사점을 수업 활동으로 구체화함
+2조,CAF,8,19,19,15,17,78,지표 계산 절차는 따랐으나 방법 선택 이유와 한계가 없고 시사점이 일반적임
+3조,오류 분석,5,12,14,11,13,55,분류 기준과 데이터 범위가 빠지고 발췌가 주장과 연결되지 않음
+4조,기능-형태 분석,9,21,20,16,16,82,분석은 탄탄하나 반례 검토가 없음
+5조,대화 연속체,7,17,16,13,15,68,연구 질문이 넓고 발췌 설명이 부족함
+6조,CAF,9,22,22,17,14,84,해석은 깊으나 분량 기준을 넘고 인용 형식이 일관되지 않음
+7조,오류 분석,6,14,13,12,12,57,오류 목록 위주이며 시사점이 결과와 연결되지 않음`;
 
 const COLORS = ['#257de0','#f47230','#00b894'];  // 검증된 기본 팔레트 1~3번(전체 쌍 통과)
 let charts = {}, D = null;
@@ -110,8 +110,8 @@ function parse(text){
   const rows = lines.slice(1).map(split);
   const crit = [];
   head.forEach((h,i)=>{ const m=h.match(/^(.*?)\s*\((\d+(?:\.\d+)?)\)\s*$/); if(m && !/합계|총점/.test(h)) crit.push({i, name:m[1].trim(), max:+m[2]}); });
-  const iName = head.findIndex(h=>/학생|이름|성명/.test(h)); const iNote = head.findIndex(h=>/평가|메모|코멘트|의견/.test(h) && !/\(/.test(h));
-  if(iName<0) throw new Error('"학생" 열을 찾지 못했습니다.');
+  const iName = head.findIndex(h=>/학생|이름|성명|^조$|조\s*번호|팀/.test(h)); const iNote = head.findIndex(h=>/평가|메모|코멘트|의견/.test(h) && !/\(/.test(h));
+  if(iName<0) throw new Error('"학생" 또는 "조" 열을 찾지 못했습니다.');
   if(!crit.length) throw new Error('배점이 괄호로 표시된 항목 열을 찾지 못했습니다. 예: ②분석(30)');
   const students = rows.filter(r=>r[iName]).map(r=>{
     const sc = crit.map(c=>{ const v=parseFloat(r[c.i]); return isNaN(v)?null:v; });
@@ -138,7 +138,7 @@ function build(){
   const lowK = avgPct.indexOf(Math.min(...avgPct));
   const top = students.reduce((a,b)=>a.total>=b.total?a:b), bot = students.reduce((a,b)=>a.total<=b.total?a:b);
   document.getElementById('tiles').innerHTML = `
-    <div class="tile"><span>학생 수</span><b>${n}명</b></div>
+    <div class="tile"><span>학생·조 수</span><b>${n}</b></div>
     <div class="tile"><span>평균 합계</span><b>${avg.toFixed(1)}</b><small>${maxTotal}점 만점</small></div>
     <div class="tile"><span>최고 · 최저</span><b>${top.total} · ${bot.total}</b><small>차이 ${top.total-bot.total}점</small></div>
     <div class="tile"><span>가장 낮은 항목</span><b style="font-size:22px">${crit[lowK].name}</b><small>평균 달성률 ${avgPct[lowK]}%</small></div>`;
@@ -157,7 +157,7 @@ function build(){
   picks.innerHTML = students.map(s=>`<label><input type="checkbox" value="${esc(s.name)}" ${def.includes(s.name)?'checked':''} onchange="cmp(this)">${esc(s.name)}</label>`).join('');
   cmp();
 
-  let h = `<tr><th>학생</th>${crit.map(c=>`<th>${esc(c.name)}(${c.max})</th>`).join('')}<th>합계</th><th>핵심 평가</th></tr>`;
+  let h = `<tr><th>학생·조</th>${crit.map(c=>`<th>${esc(c.name)}(${c.max})</th>`).join('')}<th>합계</th><th>핵심 평가</th></tr>`;
   sorted.forEach(s=>{ h += `<tr><td>${esc(s.name)}</td>${s.sc.map(v=>`<td class="num">${v??'-'}</td>`).join('')}<td class="num"><b>${s.total}</b></td><td>${esc(s.note)}</td></tr>`; });
   document.getElementById('tbl').innerHTML = h;
 }

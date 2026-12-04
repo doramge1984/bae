@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>루브릭 점검기</title>
+<style>
+  :root{--navy:#0b2545;--blue:#1d4e89;--ink:#1f2937;--muted:#6b7280;--line:#e5e7eb;--bg:#f6f8fb;--red:#b42318;--redbg:#fef3f2;--amb:#b54708;--ambbg:#fffaeb;--grn:#067647;--grnbg:#ecfdf3}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);background:var(--bg);line-height:1.6}
+  header{background:var(--navy);color:#fff;padding:22px 24px}
+  header h1{margin:0;font-size:22px}
+  header p{margin:4px 0 0;color:rgba(255,255,255,.85);font-size:14px}
+  main{max-width:1100px;margin:0 auto;padding:20px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;cursor:pointer}
+  button.primary{background:var(--blue);color:#fff;border-color:var(--blue);font-weight:700}
+  textarea{width:100%;min-height:200px;font:14px/1.6 ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--line);border-radius:10px;padding:12px}
+  .hint{color:var(--muted);font-size:13px}
+  .stats{display:flex;gap:10px;flex-wrap:wrap}
+  .stat{flex:1;min-width:140px;border-radius:12px;padding:12px 14px;border:1px solid var(--line)}
+  .stat b{display:block;font-size:26px}
+  .stat.r{background:var(--redbg);color:var(--red)} .stat.a{background:var(--ambbg);color:var(--amb)} .stat.g{background:var(--grnbg);color:var(--grn)}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{border:1px solid var(--line);padding:8px 10px;vertical-align:top;text-align:left}
+  th{background:#eef2f9}
+  mark{background:#fde68a;padding:0 2px;border-radius:3px}
+  mark.r{background:#fecdca}
+  .tag{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:1px 8px;margin:2px 4px 2px 0}
+  .tag.r{background:var(--redbg);color:var(--red)} .tag.a{background:var(--ambbg);color:var(--amb)} .tag.g{background:var(--grnbg);color:var(--grn)}
+  ul.f{margin:4px 0 0;padding-left:18px} ul.f li{margin:2px 0}
+  .legend li{margin:4px 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>🔍 루브릭 점검기</h1>
+  <p>루브릭을 붙여 넣으면 자주 하는 실수를 표시합니다. 인터넷 연결 없이 이 페이지 안에서만 동작합니다.</p>
+</header>
+<main>
+  <div class="card">
+    <div class="row" style="justify-content:space-between">
+      <strong>1. 루브릭 붙여 넣기</strong>
+      <div class="row">
+        <button onclick="loadSample('bad')">예시 ① 고칠 점이 많은 루브릭</button>
+        <button onclick="loadSample('good')">예시 ② 과제 6~10 루브릭 초안</button>
+        <button onclick="document.getElementById('src').value='';render([])">지우기</button>
+      </div>
+    </div>
+    <p class="hint">한글·워드·시트의 표를 그대로 복사해 붙여 넣으세요(칸은 탭으로 구분됩니다). 직접 쓸 때는 한 줄에 기준 하나, 칸은 <b>|</b> 로 나눕니다.<br>
+    예) <code>분석의 깊이 | 저자의 선택과 이유를 설명함 (27–30) | 내용을 정리함 (21–26) | 일부만 정리함 (15–20) | 요약에 그침 (0–14)</code></p>
+    <textarea id="src" placeholder="여기에 루브릭을 붙여 넣으세요"></textarea>
+    <div class="row" style="margin-top:10px"><button class="primary" onclick="run()">점검하기</button></div>
+  </div>
+
+  <div class="card" id="summary" style="display:none">
+    <strong>2. 결과 요약</strong>
+    <div class="stats" style="margin-top:10px">
+      <div class="stat r"><span>꼭 고칠 점</span><b id="nR">0</b></div>
+      <div class="stat a"><span>확인해 볼 점</span><b id="nA">0</b></div>
+      <div class="stat g"><span>문제없는 기준</span><b id="nG">0</b></div>
+    </div>
+  </div>
+
+  <div class="card" id="detail" style="display:none">
+    <strong>3. 기준별 점검</strong>
+    <div style="overflow-x:auto;margin-top:10px"><table id="out"></table></div>
+  </div>
+
+  <div class="card">
+    <strong>무엇을 점검하나요?</strong>
+    <ul class="legend">
+      <li><span class="tag r">태도·제출</span> 성실성, 태도, 참여, 제출 기한처럼 <b>학습 결과가 아닌 것</b>이 채점 기준에 들어감</li>
+      <li><span class="tag r">개수 세기</span> "8장 이상", "4가지 중 2가지"처럼 <b>질이 아니라 양</b>으로 수준을 가름</li>
+      <li><span class="tag a">모호한 표현</span> 적절히, 잘, 충분히, 깔끔하게처럼 <b>사람마다 다르게 읽히는 말</b></li>
+      <li><span class="tag a">단계 차이 약함</span> 단계별 문장이 "매우/대체로/다소"만 다르고 <b>관찰할 차이가 없음</b></li>
+      <li><span class="tag a">배점 간격</span> 단계 사이 점수 간격이 고르지 않거나, 최하 단계가 0점</li>
+      <li><span class="tag a">요소 과다</span> 기준 하나에 여러 요소가 묶여 있어 <b>부분만 잘한 경우</b> 점수를 정하기 어려움</li>
+      <li><span class="tag r">감점식</span> "하루당 1점 감점"처럼 깎아 나가는 방식</li>
+    </ul>
+    <p class="hint">규칙으로 찾는 도구라서 놓치거나 지나치게 잡는 경우가 있습니다. 표시된 내용은 판단의 출발점으로만 쓰세요. 배점 규칙(예: 최하점 비율)은 학교·기관 규정을 따르세요.</p>
+  </div>
+</main>
+
+<script>
+const SAMPLES = {
+bad: [
+ '평가 기준\t상\t중\t하',
+ '제출용 활동지를 성실하게 작성하였는가\t5\t3\t0',
+ '내용에 맞는 시각자료와 표현 방법을 사용하였는가?\t5\t3\t0',
+ '출처를 정확하게 표기하였는가\t5\t3\t0',
+ '깔끔하고 보기 좋게 작성하였는가\t5\t3\t0',
+ '(분량) 8장 이상으로 카드뉴스를 만들었는가\t8장 이상이면 5점, 한 장 부족하면 1점씩 감점',
+ '제출 기한을 준수하였는가\t5점\t하루 당 1점씩 감점'
+].join('\n'),
+good: [
+ '평가 항목\t탁월\t우수\t보통\t미흡',
+ '① 논문 선정의 적절성 (10)\t분석 초점에 맞는 논문을 고르고 선정 이유를 분석 초점과 연결해 설명함 (9–10)\t초점에 맞는 논문을 골랐으나 선정 이유가 일반적임 (7–8)\t선정 이유가 초점과 느슨하게 연결됨 (5–6)\t초점과 맞지 않거나 요구 편수를 채우지 못함 (0–4)',
+ '② 분석의 깊이 (30)\t저자의 수사적 선택과 그 이유를 설명함 (27–30)\t내용을 정확히 정리하고 구조를 짚음 (21–26)\t내용 요약 위주이고 구조 설명이 일부임 (15–20)\t요약에 그치거나 오독이 있음 (0–14)',
+ '③ 근거 제시 (15)\t원문 인용과 위치를 들어 모든 주장을 뒷받침함 (14–15)\t대부분의 주장에 원문 근거가 있음 (11–13)\t근거가 일부 주장에만 있음 (8–10)\t근거 없이 주장함 (0–7)',
+ '④ 본인 논문 개선 방향 (30)\t분석에서 배운 점을 본인 논문의 특정 절에 구체적으로 옮김 (27–30)\t개선 방향이 분명하나 적용할 절이 특정되지 않음 (21–26)\t개선 방향이 일반적임 (15–20)\t개선 방향이 없거나 분석과 무관함 (0–14)',
+ '⑤ 학술적 글쓰기와 형식 (15)\t학술 문체와 인용 형식을 일관되게 지킴 (14–15)\t형식 오류가 드묾 (11–13)\t형식 오류가 읽기를 방해할 때가 있음 (8–10)\t형식 오류가 잦음 (0–7)'
+].join('\n')
+};
+
+const RULES = {
+  attitude: /(성실|태도|열심|참여도|적극성|노력|제출\s*기한|기한\s*(을|내|준수)|지각|협조)/g,
+  count: /(\d+\s*(개|가지|장|편|회|쪽|문장|줄|단어|자)\s*(이상|이하|미만|넘)|\d+\s*가지\s*(중|를|조건)|모두\s*만족|조건\s*중)/g,
+  vague: /(적절(히|한|하게)|잘\s|잘$|충분(히|한)|깔끔(하게|한|하고)|보기\s*좋게|다양(한|하게)|우수(한|하게)|훌륭|효과적(으로|인)|풍부(한|하게)|체계적(으로|인)|창의적(으로|인)|명확(하게|한)|정확(하게|한))/g,
+  deduct: /(감점|깎)/g,
+  intensity: /(매우|아주|대체로|대부분|다소|약간|일부|부분적으로|부족(하게|한)?|미흡(하게|한)?|충분(히|한)?|잘|못|않|우수(하게|한)?|뛰어나(게)?)/g
+};
+
+function loadSample(k){ document.getElementById('src').value = SAMPLES[k]; run(); }
+
+function splitRow(line){
+  if (line.includes('\t')) return line.split('\t').map(s=>s.trim());
+  if (line.includes('|')) return line.split('|').map(s=>s.trim()).filter((s,i,a)=>!(s===''&&(i===0||i===a.length-1)));
+  return [line.trim()];
+}
+
+function nums(cell){
+  // 범위(27–30)는 윗값, 단일 숫자는 그대로
+  const r = cell.match(/(\d+)\s*[–\-~]\s*(\d+)/);
+  if (r) return Math.max(+r[1], +r[2]);
+  const m = cell.match(/(^|[^\d])(\d{1,3})\s*점?\s*\)?\s*$/);
+  if (m) return +m[2];
+  if (/^\s*\d{1,3}\s*점?\s*$/.test(cell)) return parseInt(cell);
+  return null;
+}
+
+function stripIntensity(s){ return s.replace(/\(.*?\)/g,'').replace(RULES.intensity,'').replace(/[^가-힣a-zA-Z]/g,''); }
+function sim(a,b){ // 글자 bigram 자카드
+  const g=s=>{const o=new Set();for(let i=0;i<s.length-1;i++)o.add(s.slice(i,i+2));return o;};
+  const A=g(a),B=g(b); if(!A.size||!B.size) return 0;
+  let n=0; A.forEach(x=>{if(B.has(x))n++;}); return n/(A.size+B.size-n);
+}
+
+function check(cells){
+  const f=[]; const name=cells[0]; const all=cells.join(' ');
+  const hit=(re,s)=>{re.lastIndex=0; return (s.match(re)||[]);};
+  const att=hit(RULES.attitude,all); if(att.length) f.push(['r','태도·제출',`"${[...new Set(att)].join('", "')}" — 학습 결과가 아닌 요소입니다. 성실성·기한은 채점 기준에서 빼고 별도 안내로 다루세요.`]);
+  const cnt=hit(RULES.count,all); if(cnt.length) f.push(['r','개수 세기',`"${[...new Set(cnt)].join('", "')}" — 양으로 수준을 가르고 있습니다. "몇 개"가 아니라 "어떤 질"이 상과 중을 가르는지 쓰세요.`]);
+  const ded=hit(RULES.deduct,all); if(ded.length) f.push(['r','감점식','깎아 나가는 방식입니다. 수행에 따라 점수를 채워 가는 단계 기술로 바꾸세요.']);
+  const vg=hit(RULES.vague,all); if(vg.length) f.push(['a','모호한 표현',`"${[...new Set(vg.map(s=>s.trim()))].join('", "')}" — 무엇을 보면 그렇다고 판단하는지 관찰할 수 있는 말로 바꾸세요.`]);
+  const lv=cells.slice(1).filter(c=>/[가-힣a-zA-Z]{2,}/.test(c.replace(/\(.*?\)/g,'')));
+  if(lv.length>=2){
+    let weak=0; for(let i=0;i<lv.length-1;i++){ const a=stripIntensity(lv[i]), b=stripIntensity(lv[i+1]); if(a&&b&&sim(a,b)>0.75) weak++; }
+    if(weak) f.push(['a','단계 차이 약함','이웃한 단계 문장이 정도 부사(매우·대체로·다소 등)만 다릅니다. 단계마다 관찰할 수 있는 차이를 한 가지씩 넣으세요.']);
+  }
+  const isRange=cells.slice(1).some(c=>/\d+\s*[–\-~]\s*\d+/.test(c));
+  let ps=cells.slice(1).map(c=>{const r=c.match(/(\d+)\s*[–\-~]\s*(\d+)/); return r?Math.min(+r[1],+r[2]):nums(c);}).filter(v=>v!==null);
+  if(isRange) ps=ps.slice(0,-1);   // 점수 구간이면 각 구간의 하한(맨 아래 단계 제외)으로 간격 비교
+  if(ps.length>=(isRange?2:3)){
+    const gaps=[]; for(let i=0;i<ps.length-1;i++) gaps.push(ps[i]-ps[i+1]);
+    const lastCell=cells[cells.length-1]; const lowest=(lastCell.match(/(\d+)\s*[–\-~]/)||[])[1];
+    const minPt = lowest!==undefined ? +lowest : ps[ps.length-1];
+    if(gaps.length>1 && new Set(gaps).size>1) f.push(['a','배점 간격',`단계 사이 간격이 ${gaps.join(', ')}점으로 고르지 않습니다. 의도한 것인지 확인하세요.`]);
+    if(minPt===0 && lowest===undefined) f.push(['a','배점 간격','최하 단계가 0점입니다. 제출하고 수행한 학생에게도 0점이 되는지, 기관의 기본점수 규정을 확인하세요.']);
+  }
+  const parts=(name.replace(/\(.*?\)/g,'').match(/(,|·|및|와\s|과\s|하고\s|그리고)/g)||[]).length;
+  if(parts>=2 || name.replace(/\s/g,'').length>45) f.push(['a','요소 과다','기준 이름에 여러 요소가 묶여 있습니다. 일부만 잘한 경우를 위해 기준을 나누는 것을 검토하세요.']);
+  return f;
+}
+
+function esc(s){return s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+function hl(s){
+  let h=esc(s);
+  const wrap=(re,cls)=>{h=h.replace(re,m=>`<mark class="${cls}">${m}</mark>`);};
+  wrap(new RegExp(RULES.attitude.source,'g'),'r'); wrap(new RegExp(RULES.count.source,'g'),'r');
+  wrap(new RegExp(RULES.deduct.source,'g'),'r'); wrap(new RegExp(RULES.vague.source,'g'),'');
+  return h;
+}
+
+function run(){
+  const lines=document.getElementById('src').value.split(/\r?\n/).map(l=>l.trimEnd()).filter(l=>l.trim());
+  if(!lines.length){render([]);return;}
+  let rows=lines.map(splitRow);
+  let header=null;
+  if(/^(평가|채점|항목|기준|요소)/.test(rows[0][0]) && rows[0].length>1 && !rows[0].slice(1).some(c=>/\d/.test(c))) header=rows.shift();
+  render(rows.map(c=>({cells:c,f:check(c)})),header);
+}
+
+function render(res,header){
+  const S=document.getElementById('summary'),D=document.getElementById('detail');
+  if(!res.length){S.style.display=D.style.display='none';return;}
+  S.style.display=D.style.display='block';
+  let nR=0,nA=0,nG=0;
+  res.forEach(r=>{const hasR=r.f.some(x=>x[0]==='r'),hasA=r.f.some(x=>x[0]==='a'); if(hasR)nR++; else if(hasA)nA++; else nG++;});
+  document.getElementById('nR').textContent=nR; document.getElementById('nA').textContent=nA; document.getElementById('nG').textContent=nG;
+  const maxC=Math.max(...res.map(r=>r.cells.length));
+  let h='<tr>'+(header?header.map(c=>`<th>${esc(c)}</th>`).join(''):`<th>기준</th>`+Array.from({length:maxC-1},(_,i)=>`<th>단계 ${i+1}</th>`).join(''))+'<th style="min-width:280px">점검 결과</th></tr>';
+  res.forEach(r=>{
+    const cells=r.cells.concat(Array(Math.max(0,maxC-r.cells.length)).fill(''));
+    const fb=r.f.length?'<ul class="f">'+r.f.map(x=>`<li><span class="tag ${x[0]}">${x[1]}</span>${esc(x[2])}</li>`).join('')+'</ul>':'<span class="tag g">문제 발견 안 됨</span>';
+    h+='<tr>'+cells.map(c=>`<td>${hl(c)}</td>`).join('')+`<td>${fb}</td></tr>`;
+  });
+  document.getElementById('out').innerHTML=h;
+}
+</script>
+</body>
+</html>

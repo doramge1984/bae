@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>채점 결과 대시보드</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  .viz-root{--surface-1:#ffffff;--bg:#f6f8fb;--text-primary:#191919;--text-secondary:#666666;--grid:#e8ebf0;--line:#e5e7eb;
+    --series-1:#257de0;--series-2:#f47230;--series-3:#00b894;--navy:#0b2545;--seq:#257de0}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:#f6f8fb;color:#191919}
+  header{background:#0b2545;color:#fff;padding:22px 24px}
+  header h1{margin:0;font-size:22px} header p{margin:4px 0 0;color:rgba(255,255,255,.85);font-size:14px}
+  main{max-width:1150px;margin:0 auto;padding:20px}
+  .card{background:var(--surface-1);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+  .card h2{font-size:16px;margin:0 0 4px} .card .sub{color:var(--text-secondary);font-size:13px;margin:0 0 12px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  button,label.btn{font:inherit;border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;cursor:pointer}
+  button.primary{background:#1d4e89;color:#fff;border-color:#1d4e89;font-weight:700}
+  textarea{width:100%;min-height:120px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--line);border-radius:10px;padding:10px}
+  .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+  .tile{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#fff}
+  .tile span{color:var(--text-secondary);font-size:13px} .tile b{display:block;font-size:30px;margin-top:2px}
+  .tile small{color:var(--text-secondary)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:860px){.grid2{grid-template-columns:1fr}}
+  .chartbox{position:relative;height:320px}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+  th{color:var(--text-secondary);font-weight:600;background:#fafbfc}
+  td.num{text-align:right;font-variant-numeric:tabular-nums}
+  .picks label{border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:13px;cursor:pointer}
+  .picks input{margin-right:4px}
+  .err{color:#b42318;font-size:13px}
+  .note{color:var(--text-secondary);font-size:12px}
+</style>
+</head>
+<body class="viz-root">
+<header>
+  <h1>📊 채점 결과 대시보드</h1>
+  <p>노트북LM에서 시트로 내보낸 채점표를 붙여 넣으면 항목별·학생별로 한눈에 보여 줍니다. 자료는 이 브라우저 밖으로 나가지 않습니다.</p>
+</header>
+<main>
+  <div class="card">
+    <h2>1. 채점표 넣기</h2>
+    <p class="sub">시트에서 표를 복사해 붙여 넣거나 CSV 파일을 고르세요. 첫 줄은 머리글이고, 항목 이름 뒤 괄호에 배점을 적습니다. 예: <code>학생, 과제, ①선정(10), ②분석(30), …, 합계, 핵심 평가</code></p>
+    <textarea id="src"></textarea>
+    <div class="row" style="margin-top:10px">
+      <button class="primary" onclick="build()">대시보드 만들기</button>
+      <label class="btn">CSV 파일 열기<input type="file" accept=".csv,.tsv,.txt" style="display:none" onchange="readFile(this)"></label>
+      <button onclick="loadSample()">예시 자료 다시 넣기</button>
+      <span id="err" class="err"></span>
+    </div>
+    <p class="note">예시 자료의 학생 이름은 모두 가상입니다.</p>
+  </div>
+
+  <div class="card"><div class="tiles" id="tiles"></div></div>
+
+  <div class="grid2">
+    <div class="card">
+      <h2>항목별 평균 달성률</h2>
+      <p class="sub">배점 대비 평균 점수(%). 가장 낮은 항목이 다음 수업에서 다룰 지점입니다.</p>
+      <div class="chartbox"><canvas id="cCrit" role="img" aria-label="항목별 평균 달성률 막대 그래프"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>학생별 합계</h2>
+      <p class="sub">높은 순서. 막대에 마우스를 올리면 핵심 평가가 보입니다.</p>
+      <div class="chartbox"><canvas id="cTotal" role="img" aria-label="학생별 합계 막대 그래프"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>학생 비교 (최대 3명)</h2>
+    <p class="sub">항목별 달성률을 나란히 봅니다. 루브릭이 학생 사이의 차이를 어느 항목에서 만드는지 확인하세요.</p>
+    <div class="row picks" id="picks" style="margin-bottom:10px"></div>
+    <div class="chartbox"><canvas id="cCmp" role="img" aria-label="선택한 학생의 항목별 달성률 비교 막대 그래프"></canvas></div>
+  </div>
+
+  <div class="card">
+    <h2>표로 보기</h2>
+    <div style="overflow-x:auto"><table id="tbl"></table></div>
+  </div>
+</main>
+
+<script>
+const SAMPLE = `학생,과제,①선정(10),②분석(30),③근거(15),④개선(30),⑤형식(15),합계,핵심 평가
+김서윤,과제7,10,28,14,28,14,94,저자의 수사적 선택과 이유를 설명하고 본인 논문 2절에 구체적으로 적용함
+박지호,과제7,9,23,12,22,13,79,내용 정리는 정확하나 개선 방향이 적용할 절을 특정하지 못함
+이하은,과제7,7,17,9,17,11,61,요약 위주이며 근거 인용이 일부 주장에만 있음
+정다은,과제7,9,25,13,24,12,83,분석은 깊으나 형식 오류가 간간이 보임
+최민준,과제7,8,19,10,20,12,69,개선 방향이 일반적이고 분석과의 연결이 약함
+한도윤,과제7,10,26,12,27,14,89,개선 방향이 구체적이나 근거 위치 표시가 부족함
+오서진,과제7,6,15,8,14,10,53,초점과 맞지 않는 논문을 골라 분석이 흐려짐`;
+
+const COLORS = ['#257de0','#f47230','#00b894'];  // 검증된 기본 팔레트 1~3번(전체 쌍 통과)
+let charts = {}, D = null;
+
+function loadSample(){ document.getElementById('src').value = SAMPLE; build(); }
+function readFile(inp){ const f=inp.files[0]; if(!f) return; const r=new FileReader(); r.onload=e=>{document.getElementById('src').value=e.target.result; build();}; r.readAsText(f,'utf-8'); }
+
+function parse(text){
+  const lines = text.replace(/^﻿/,'').split(/\r?\n/).filter(l=>l.trim());
+  const delim = lines[0].includes('\t') ? '\t' : ',';
+  const split = l => { // 따옴표 안의 쉼표 처리
+    const out=[]; let cur='', q=false;
+    for(const ch of l){ if(ch==='"'){q=!q;continue;} if(ch===delim && !q){out.push(cur.trim());cur='';continue;} cur+=ch; }
+    out.push(cur.trim()); return out; };
+  const head = split(lines[0]);
+  const rows = lines.slice(1).map(split);
+  const crit = [];
+  head.forEach((h,i)=>{ const m=h.match(/^(.*?)\s*\((\d+(?:\.\d+)?)\)\s*$/); if(m && !/합계|총점/.test(h)) crit.push({i, name:m[1].trim(), max:+m[2]}); });
+  const iName = head.findIndex(h=>/학생|이름|성명/.test(h)); const iNote = head.findIndex(h=>/평가|메모|코멘트|의견/.test(h) && !/\(/.test(h));
+  if(iName<0) throw new Error('"학생" 열을 찾지 못했습니다.');
+  if(!crit.length) throw new Error('배점이 괄호로 표시된 항목 열을 찾지 못했습니다. 예: ②분석(30)');
+  const students = rows.filter(r=>r[iName]).map(r=>{
+    const sc = crit.map(c=>{ const v=parseFloat(r[c.i]); return isNaN(v)?null:v; });
+    return { name:r[iName], note: iNote>=0 ? (r[iNote]||'') : '', sc, total: sc.reduce((a,b)=>a+(b||0),0) };
+  });
+  return { crit, students, maxTotal: crit.reduce((a,c)=>a+c.max,0) };
+}
+
+const axisFont = { family:'"Pretendard","Malgun Gothic",sans-serif', size:12 };
+function baseOpts(extra){
+  return Object.assign({ responsive:true, maintainAspectRatio:false, animation:false,
+    plugins:{ legend:{display:false}, tooltip:{ backgroundColor:'#191919', titleFont:axisFont, bodyFont:axisFont, padding:10 } },
+    scales:{ x:{ grid:{display:false}, ticks:{color:'#666666',font:axisFont}, border:{color:'#d0d5dd'} },
+             y:{ grid:{color:'#e8ebf0'}, ticks:{color:'#666666',font:axisFont}, border:{display:false} } } }, extra||{});
+}
+function mk(id,cfg){ if(charts[id]) charts[id].destroy(); charts[id]=new Chart(document.getElementById(id),cfg); }
+
+function build(){
+  const e=document.getElementById('err'); e.textContent='';
+  try{ D = parse(document.getElementById('src').value); } catch(err){ e.textContent = err.message; return; }
+  const {crit,students,maxTotal} = D; const n=students.length;
+  const avgPct = crit.map((c,k)=>{ const v=students.map(s=>s.sc[k]).filter(x=>x!==null); return v.length? +(v.reduce((a,b)=>a+b,0)/v.length/c.max*100).toFixed(1):0; });
+  const totals = students.map(s=>s.total); const avg = totals.reduce((a,b)=>a+b,0)/n;
+  const lowK = avgPct.indexOf(Math.min(...avgPct));
+  const top = students.reduce((a,b)=>a.total>=b.total?a:b), bot = students.reduce((a,b)=>a.total<=b.total?a:b);
+  document.getElementById('tiles').innerHTML = `
+    <div class="tile"><span>학생 수</span><b>${n}명</b></div>
+    <div class="tile"><span>평균 합계</span><b>${avg.toFixed(1)}</b><small>${maxTotal}점 만점</small></div>
+    <div class="tile"><span>최고 · 최저</span><b>${top.total} · ${bot.total}</b><small>차이 ${top.total-bot.total}점</small></div>
+    <div class="tile"><span>가장 낮은 항목</span><b style="font-size:22px">${crit[lowK].name}</b><small>평균 달성률 ${avgPct[lowK]}%</small></div>`;
+
+  mk('cCrit',{ type:'bar', data:{ labels:crit.map(c=>`${c.name}(${c.max})`), datasets:[{ data:avgPct, backgroundColor:'#257de0', borderRadius:4, borderSkipped:'start', maxBarThickness:22 }] },
+    options: baseOpts({ indexAxis:'y', scales:{ x:{min:0,max:100,grid:{color:'#e8ebf0'},ticks:{color:'#666666',font:axisFont,callback:v=>v+'%'},border:{display:false}}, y:{grid:{display:false},ticks:{color:'#191919',font:axisFont},border:{color:'#d0d5dd'}} },
+      plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label:c=>` 평균 달성률 ${c.parsed.x}%` } } } }) });
+
+  const sorted = [...students].sort((a,b)=>b.total-a.total);
+  mk('cTotal',{ type:'bar', data:{ labels:sorted.map(s=>s.name), datasets:[{ data:sorted.map(s=>s.total), backgroundColor:'#257de0', borderRadius:4, borderSkipped:'start', maxBarThickness:36 }] },
+    options: baseOpts({ scales:{ x:{grid:{display:false},ticks:{color:'#191919',font:axisFont},border:{color:'#d0d5dd'}}, y:{min:0,max:maxTotal,grid:{color:'#e8ebf0'},ticks:{color:'#666666',font:axisFont},border:{display:false}} },
+      plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label:c=>` 합계 ${c.parsed.y}점`, afterLabel:c=>{ const t=sorted[c.dataIndex].note; return t? wrap(t):''; } } } } }) });
+
+  const picks = document.getElementById('picks');
+  const def = [sorted[0], sorted[Math.floor(n/2)], sorted[n-1]].filter((v,i,a)=>a.indexOf(v)===i).map(s=>s.name);
+  picks.innerHTML = students.map(s=>`<label><input type="checkbox" value="${esc(s.name)}" ${def.includes(s.name)?'checked':''} onchange="cmp(this)">${esc(s.name)}</label>`).join('');
+  cmp();
+
+  let h = `<tr><th>학생</th>${crit.map(c=>`<th>${esc(c.name)}(${c.max})</th>`).join('')}<th>합계</th><th>핵심 평가</th></tr>`;
+  sorted.forEach(s=>{ h += `<tr><td>${esc(s.name)}</td>${s.sc.map(v=>`<td class="num">${v??'-'}</td>`).join('')}<td class="num"><b>${s.total}</b></td><td>${esc(s.note)}</td></tr>`; });
+  document.getElementById('tbl').innerHTML = h;
+}
+
+function cmp(el){
+  const boxes=[...document.querySelectorAll('#picks input')];
+  if(el && el.checked && boxes.filter(b=>b.checked).length>3){ el.checked=false; alert('비교는 3명까지 고를 수 있습니다.'); return; }
+  const names=boxes.filter(b=>b.checked).map(b=>b.value);
+  // 색은 선택 순서가 아니라 원래 목록 순서로 고정
+  const order = D.students.map(s=>s.name).filter(nm=>names.includes(nm));
+  const ds = order.map((nm,i)=>{ const s=D.students.find(x=>x.name===nm);
+    return { label:nm, data:s.sc.map((v,k)=>v===null?null:+(v/D.crit[k].max*100).toFixed(1)), backgroundColor:COLORS[i], borderColor:'#ffffff', borderWidth:2, borderRadius:4, borderSkipped:'start', maxBarThickness:26 }; });
+  mk('cCmp',{ type:'bar', data:{ labels:D.crit.map(c=>c.name), datasets:ds },
+    options: baseOpts({ scales:{ x:{grid:{display:false},ticks:{color:'#191919',font:axisFont},border:{color:'#d0d5dd'}}, y:{min:0,max:100,grid:{color:'#e8ebf0'},ticks:{color:'#666666',font:axisFont,callback:v=>v+'%'},border:{display:false}} },
+      plugins:{ legend:{display:ds.length>1, position:'top', align:'start', labels:{color:'#191919',font:axisFont,boxWidth:12,boxHeight:12,useBorderRadius:true,borderRadius:3}},
+        tooltip:{ callbacks:{ label:c=>{ const s=D.students.find(x=>x.name===c.dataset.label); const raw=s.sc[c.dataIndex]; return ` ${c.dataset.label}: ${raw}점 / ${D.crit[c.dataIndex].max} (${c.parsed.y}%)`; } } } } }) });
+}
+
+function wrap(t){ const out=[]; for(let i=0;i<t.length;i+=28) out.push(t.slice(i,i+28)); return out; }
+function esc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+document.getElementById('src').value = SAMPLE;
+window.addEventListener('load', build);
+</script>
+</body>
+</html>

@@ -916,9 +916,17 @@ details.more-box summary{cursor:pointer;font-weight:700;font-size:14px;color:#37
 /* 강사 모드 — 참가자 화면에서는 월요일 탭만 */
 body:not(.teacher) .teacher-only{display:none!important}
 body.teacher .participant-only{display:none!important}
+.tip-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;margin-top:8px}
+.tip-card{background:#fff;border:1.5px solid #e5e7eb;border-radius:14px;padding:18px 20px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.tip-card.wide{grid-column:1/-1}
+.tip-card h3{font-size:17px;margin:0 0 10px;color:#1e3a8a}
+.tip-card .tip-tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 10px;border-radius:999px;background:#fef3c7;color:#92400e;margin-bottom:8px}
+.tip-card.soon{border-style:dashed;color:#9ca3af;display:flex;align-items:center;justify-content:center;min-height:120px;font-weight:600}
+.tip-card details{margin:8px 0;border:1px solid #e5e7eb;border-radius:10px;padding:8px 12px;background:#f9fafb}
+.tip-card summary{cursor:pointer;font-weight:700}
 #teacher-memo td:first-child,#teacher-memo td:nth-child(2),#teacher-memo th{white-space:nowrap}
-body:not(.teacher) #tabbar .session-tab:not([data-tab="0"]){display:none!important}
-body:not(.teacher) .tab-pane:not([data-tab="0"]){display:none!important}
+body:not(.teacher) #tabbar .session-tab:not([data-tab="0"]):not([data-tab="10"]){display:none!important}
+body:not(.teacher) .tab-pane:not([data-tab="0"]):not([data-tab="10"]){display:none!important}
 body:not(.teacher) #completion-banner{display:none!important}
 .teacher-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;background:#1e3a8a;color:#fff;border-radius:12px;padding:10px 14px;margin:14px 0}
 .teacher-badge{background:#fbbf24;color:#1e293b;font-weight:800;font-size:13px;border-radius:20px;padding:3px 12px}
@@ -942,7 +950,7 @@ body:not(.teacher) #completion-banner{display:none!important}
         <div class="univ-en">Faculty AI Consulting · FlowDX</div>
       </div>
     </div>
-    <div class="session-tabs" id="tabbar"><button class="session-tab active" data-tab="0" onclick="showTab(0)"><span class="tnum">월</span>월요일 실습<span class="tchk">✓</span></button><button class="session-tab" data-tab="1" onclick="showTab(1)"><span class="tnum">1</span>시작하기<span class="tchk">✓</span></button><button class="session-tab" data-tab="2" onclick="showTab(2)"><span class="tnum">2</span>강의계획서<span class="tchk">✓</span></button><button class="session-tab" data-tab="3" onclick="showTab(3)"><span class="tnum">3</span>루브릭 만들기<span class="tchk">✓</span></button><button class="session-tab" data-tab="4" onclick="showTab(4)"><span class="tnum">4</span>PPT<span class="tchk">✓</span></button><button class="session-tab" data-tab="5" onclick="showTab(5)"><span class="tnum">5</span>읽기 과제 정리<span class="tchk">✓</span></button><button class="session-tab" data-tab="6" onclick="showTab(6)"><span class="tnum">6</span>학생 메일·설문<span class="tchk">✓</span></button><button class="session-tab" data-tab="7" onclick="showTab(7)"><span class="tnum">7</span>채점·피드백<span class="tchk">✓</span></button><button class="session-tab" data-tab="8" onclick="showTab(8)"><span class="tnum">8</span>바이브코딩<span class="tchk">✓</span></button><button class="session-tab" data-tab="9" onclick="showTab(9)"><span class="tnum">9</span>내 과목에 적용<span class="tchk">✓</span></button></div>
+    <div class="session-tabs" id="tabbar"><button class="session-tab active" data-tab="0" onclick="showTab(0)"><span class="tnum">월</span>월요일 실습<span class="tchk">✓</span></button><button class="session-tab" data-tab="1" onclick="showTab(1)"><span class="tnum">1</span>시작하기<span class="tchk">✓</span></button><button class="session-tab" data-tab="2" onclick="showTab(2)"><span class="tnum">2</span>강의계획서<span class="tchk">✓</span></button><button class="session-tab" data-tab="3" onclick="showTab(3)"><span class="tnum">3</span>루브릭 만들기<span class="tchk">✓</span></button><button class="session-tab" data-tab="4" onclick="showTab(4)"><span class="tnum">4</span>PPT<span class="tchk">✓</span></button><button class="session-tab" data-tab="5" onclick="showTab(5)"><span class="tnum">5</span>읽기 과제 정리<span class="tchk">✓</span></button><button class="session-tab" data-tab="6" onclick="showTab(6)"><span class="tnum">6</span>학생 메일·설문<span class="tchk">✓</span></button><button class="session-tab" data-tab="7" onclick="showTab(7)"><span class="tnum">7</span>채점·피드백<span class="tchk">✓</span></button><button class="session-tab" data-tab="8" onclick="showTab(8)"><span class="tnum">8</span>바이브코딩<span class="tchk">✓</span></button><button class="session-tab" data-tab="9" onclick="showTab(9)"><span class="tnum">9</span>내 과목에 적용<span class="tchk">✓</span></button><button class="session-tab" data-tab="10" onclick="showTab(10)"><span class="tnum">🎁</span>선물<span class="tchk">✓</span></button></div>
   </div>
   <div class="site-header-body">
     <div class="badge">교수 AI 컨설팅 · 생성형 AI 활용 실습 워크북</div>
@@ -1206,7 +1214,7 @@ body:not(.teacher) #completion-banner{display:none!important}
       <div class="step-list">
         <div class="step-item"><div class="step-num">✓</div><p>강의계획서에 <strong>논평 제출 방법(폼) · 파일 이름 규칙 · 마감 · 평가 기준</strong> 적기</p></div>
         <div class="step-item"><div class="step-num">✓</div><p>주차별 <strong>구글 폼 1개</strong>(주차 드롭다운) + 드라이브 폴더 만들기</p></div>
-        <div class="step-item"><div class="step-num">✓</div><p>주차별 <strong>읽기 자료 원문 PDF</strong>를 「원문_주차_저자」 이름으로 미리 모아 두기 (도서관 등 정식 경로로 받은 파일, 또는 오픈 액세스 논문)</p></div>
+        <div class="step-item"><div class="step-num">✓</div><p>주차별 <strong>읽기 자료 원문 PDF</strong>를 「원문_주차_저자」 이름으로 미리 모아 두기 (도서관 등 정식 경로로 받은 파일, 또는 오픈 액세스 논문) — 한 논문을 여러 주에 나눠 읽는다면 <a href="#tip-pdf-split">🎁 선물 탭: PDF 분할하기</a></p></div>
         <div class="step-item"><div class="step-num">✓</div><p>노트북LM은 <strong>주차마다 하나</strong>(원문 + 그 주 논평) — 소스 50개 제한과 원문 혼동을 함께 피함</p></div>
         <div class="step-item"><div class="step-num">✓</div><p>「읽기 논평 기록부」 시트(<strong>기록 · 요약</strong> 탭)와 <strong>평가 기준</strong> 확정하기</p></div>
         <div class="step-item"><div class="step-num">✓</div><p>첫 수업에 <strong>AI 활용 범위</strong>(요약·원문 대조·점수 초안은 AI 보조, 최종 평가는 교수)를 학생에게 알리기</p></div>
@@ -1258,6 +1266,46 @@ body:not(.teacher) #completion-banner{display:none!important}
 
   <div class="tab-done-wrap teacher-only"><button class="tab-done-btn" data-tab="0" onclick="markTab(0)">✅ 이 탭 완료로 표시</button></div>
 </div><!-- /tab0 -->
+
+<div class="tab-pane" id="tab10" data-tab="10" style="display:none">
+  <div class="tab-title"><span class="tab-title-num">🎁</span><div><h2>🎁 선물 — 바로 써먹는 팁 모음</h2><p>수업 운영에서 시간을 줄여 주는 작은 요령들 · 계속 추가됩니다</p></div></div>
+  <div class="tip-grid">
+    <div class="tip-card wide" id="tip-pdf-split">
+      <span class="tip-tag">팁 1 · 읽기 자료</span>
+      <h3>📄 한 논문을 주차별로 나눠 읽을 때 — PDF 분할하기</h3>
+      <p><strong>왜 나누나요?</strong> 논문 전체 PDF를 올리고 "421–427쪽만 근거로"라고 해도, AI가 다른 부분 내용을 섞어 답할 수 있습니다. 주차별로 파일을 나눠 두면 근거 범위가 분명해지고, 학생이 <strong>아직 읽기로 하지 않은 범위</strong>의 내용을 썼을 때도 바로 드러납니다.</p>
+      <div class="step-list">
+        <div class="step-item"><div class="step-num">1</div><p><strong>나눌 쪽 범위를 정합니다.</strong> 강의계획서의 주차별 범위(예: 8주 = Part I, 9주 = Part II)를 확인합니다.</p></div>
+        <div class="step-item"><div class="step-num">2</div><p><strong>파일 쪽 번호로 바꿉니다.</strong> 아래 ⚠ 주의를 꼭 보세요.</p></div>
+        <div class="step-item"><div class="step-num">3</div><p><strong>나눠서 저장합니다.</strong> 가진 프로그램에 맞는 방법을 펼쳐 보세요.</p></div>
+      </div>
+      <details open>
+        <summary>① 크롬으로 (가장 쉬움, 어느 컴퓨터나)</summary>
+        <p style="margin-top:8px">PDF를 크롬에서 엽니다 → <strong>인쇄(Ctrl+P, 맥은 ⌘+P)</strong> → 대상을 <strong>"PDF로 저장"</strong> → 페이지를 <strong>"맞춤설정"</strong>으로 바꾸고 범위 입력(예: <code>5-11</code>) → <strong>저장</strong>.</p>
+      </details>
+      <details>
+        <summary>② 맥 「미리보기」로</summary>
+        <p style="margin-top:8px">PDF를 미리보기로 열고 왼쪽 사이드바에 페이지 썸네일이 보이게 합니다 → 필요한 페이지 썸네일을 선택(Shift로 여러 장) → 선택한 썸네일을 <strong>바탕화면이나 Finder 폴더로 끌어다 놓으면</strong> 그 페이지만 담긴 PDF가 생깁니다. 잘 안 되면 미리보기에서도 <strong>인쇄 → PDF로 저장</strong>에서 페이지 범위를 지정하는 방법을 쓰면 됩니다.</p>
+      </details>
+      <details>
+        <summary>③ Adobe Acrobat이 있다면</summary>
+        <p style="margin-top:8px">Acrobat의 <strong>페이지 구성</strong> 도구에서 <strong>추출</strong>(원하는 범위만 꺼내기) 또는 <strong>분할</strong> 기능을 씁니다. 메뉴 위치와 이름은 버전(유료/무료)에 따라 다를 수 있습니다.</p>
+      </details>
+      <div class="info-box red" style="margin-top:12px">
+        <strong>⚠ 학술지 쪽 번호 ≠ PDF 파일 쪽 번호</strong><br>
+        논문에 찍힌 쪽 번호는 학술지 권 안에서의 번호라서, 파일의 1쪽이 417쪽일 수 있습니다. 예: Ali(2013)는 417쪽에서 시작하므로<br>
+        · 학술지 pp.417–420 → 파일 <strong>1–4쪽</strong><br>
+        · 학술지 pp.421–427 → 파일 <strong>5–11쪽</strong><br>
+        인쇄 창에는 <strong>파일 쪽 번호</strong>를 넣어야 합니다. (계산: 파일 쪽 = 학술지 쪽 − 시작 쪽 + 1)
+      </div>
+      <p><strong>파일 이름 규칙 예시</strong> — <code>Ali2013_p417-420_8주.pdf</code> · <code>Ali2013_p421-427_9주.pdf</code> (저자연도_학술지쪽_주차)</p>
+      <div class="info-box blue" style="margin-top:10px">
+        <strong>📒 노트북LM에서는</strong> — 나눈 파일을 <strong>한 노트북에 모두</strong> 넣어 두고, 평가하기 전에 왼쪽 소스 목록에서 <strong>그 주 파일만 체크</strong>하세요. 한 노트북으로 한 학기를 운영할 수 있습니다. (무료 계정은 노트북당 소스 50개까지 — <a href="https://support.google.com/notebooklm/answer/16213268" target="_blank" rel="noopener">구글 공식 도움말</a>)
+      </div>
+    </div>
+    <div class="tip-card soon">다음 팁이 여기에 추가됩니다</div>
+  </div>
+</div><!-- /tab10 -->
 
 <div class="tab-pane" id="tab1" data-tab="1">
   <div class="tab-title"><span class="tab-title-num">1</span><div><h2>🚀 시작하기</h2><p>계정 · 전체 지침 · 개인정보 · 결과 먼저 보기</p></div></div>
@@ -2640,7 +2688,7 @@ document.addEventListener('click',function(e){
   const a=e.target.closest('a[href^="#"]'); if(!a||a.getAttribute('onclick')) return;
   const id=a.getAttribute('href').slice(1); if(!id) return;
   const t=document.getElementById(id); if(!t) return;
-  const pane=t.closest('.tab-pane'); if(!pane) return; if(!isTeacher()&&+pane.dataset.tab!==0){e.preventDefault();return;}
+  const pane=t.closest('.tab-pane'); if(!pane) return; if(!isTeacher()&&+pane.dataset.tab!==0&&+pane.dataset.tab!==10){e.preventDefault();return;}
   e.preventDefault(); showTab(+pane.dataset.tab,true);
   const sec=t.closest('.section'); if(sec){const h=sec.querySelector('.section-header'),b=sec.querySelector('.section-body'); if(h&&!h.classList.contains('open')){h.classList.add('open');b&&b.classList.add('open');}}
   setTimeout(()=>t.scrollIntoView({behavior:'smooth',block:'start'}),60);
@@ -2696,7 +2744,7 @@ document.addEventListener('change',function(e){
   paintDone(); paintMon();
   const h=location.hash.slice(1); const t=h&&document.getElementById(h);
   const pane=t&&t.closest('.tab-pane');
-  if(pane&&(on||+pane.dataset.tab===0)){showTab(+pane.dataset.tab,true);setTimeout(()=>t.scrollIntoView(),80);}
+  if(pane&&(on||+pane.dataset.tab===0||+pane.dataset.tab===10)){showTab(+pane.dataset.tab,true);setTimeout(()=>t.scrollIntoView(),80);}
   else{let last=0;if(on){try{last=+(localStorage.getItem('bae_last_tab')||0);}catch(e){}} if(!document.getElementById('tab'+last)) last=0; showTab(last,true);}
 })();
 </script>
